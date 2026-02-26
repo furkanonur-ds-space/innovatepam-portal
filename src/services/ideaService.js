@@ -38,10 +38,18 @@ function createIdeaService({ db } = {}) {
       attachmentPath,
     });
 
+    const ideaWithDefaultStatus = {
+      ...createdIdea,
+      status: createdIdea.status || "submitted",
+      evaluationComment: createdIdea.evaluationComment || null,
+      evaluatedBy: createdIdea.evaluatedBy || null,
+      evaluatedAt: createdIdea.evaluatedAt || null,
+    };
+
     return {
       success: true,
       error: "",
-      idea: createdIdea,
+      idea: ideaWithDefaultStatus,
     };
   }
 
@@ -54,9 +62,55 @@ function createIdeaService({ db } = {}) {
     };
   }
 
+  async function evaluateIdea({ ideaId, status, comment, actor } = {}) {
+    if (!actor || actor.role !== "admin") {
+      return {
+        success: false,
+        error: "Authorization error: admin role is required for evaluation",
+      };
+    }
+
+    if (status !== "accepted" && status !== "rejected") {
+      return {
+        success: false,
+        error: "Validation error: status must be accepted or rejected",
+      };
+    }
+
+    if (isBlank(comment)) {
+      return {
+        success: false,
+        error: "Validation error: comment is required",
+      };
+    }
+
+    const targetIdea = await db.findIdeaById(ideaId);
+    if (!targetIdea) {
+      return {
+        success: false,
+        error: "Not found error: idea not found",
+      };
+    }
+
+    const updatedIdea = await db.updateIdeaEvaluation({
+      id: ideaId,
+      status,
+      evaluationComment: comment.trim(),
+      evaluatedBy: actor.id || null,
+      evaluatedAt: new Date().toISOString(),
+    });
+
+    return {
+      success: true,
+      error: "",
+      idea: updatedIdea,
+    };
+  }
+
   return {
     submitIdea,
     listIdeas,
+    evaluateIdea,
   };
 }
 
