@@ -83,6 +83,7 @@ function createAuthService({ db, hashProvider, sessionStore } = {}) {
         email: createdUser.email,
         name: createdUser.name,
         role: createdUser.role,
+        avatar: createdUser.avatar,
       },
     };
   }
@@ -118,6 +119,7 @@ function createAuthService({ db, hashProvider, sessionStore } = {}) {
         email: user.email,
         name: user.name,
         role: user.role,
+        avatar: user.avatar,
       },
     };
   }

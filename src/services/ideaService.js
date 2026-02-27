@@ -15,7 +15,7 @@ function getSingleAttachment(attachments) {
 }
 
 function createIdeaService({ db } = {}) {
-  async function submitIdea({ title, description, category, attachments } = {}) {
+  async function submitIdea({ title, description, category, attachments, createdByUserId } = {}) {
     if (isBlank(title)) {
       return { success: false, error: "Validation error: title is required" };
     }
@@ -36,6 +36,7 @@ function createIdeaService({ db } = {}) {
       category: category.trim(),
       attachmentName,
       attachmentPath,
+      createdByUserId: createdByUserId || null,
     });
 
     const ideaWithDefaultStatus = {
@@ -107,10 +108,35 @@ function createIdeaService({ db } = {}) {
     };
   }
 
+  async function deleteIdea({ ideaId, actor } = {}) {
+    if (!actor || actor.role !== "admin") {
+      return {
+        success: false,
+        error: "Authorization error: admin role is required for deletion",
+      };
+    }
+
+    const targetIdea = await db.findIdeaById(ideaId);
+    if (!targetIdea) {
+      return {
+        success: false,
+        error: "Not found error: idea not found",
+      };
+    }
+
+    await db.deleteIdea(ideaId);
+
+    return {
+      success: true,
+      error: "",
+    };
+  }
+
   return {
     submitIdea,
     listIdeas,
     evaluateIdea,
+    deleteIdea,
   };
 }
 
